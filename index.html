@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FOLIO — ระบบวินิจฉัยโรคพืชด้วย AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M18 3C9.5 3 4 11 4 20c5 0 9-1 12-4-1 5 1 10 5 12 5-5 6-16-3-25z' fill='%234ade80'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Ambient background orbs -->
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+<div class="bg-orb orb-3"></div>
+<div class="noise-overlay"></div>
+
+<!-- ===== HEADER ===== -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 3C9.5 3 4 11 4 20c5 0 9-1 12-4-1 5 1 10 5 12 5-5 6-16-3-25z" fill="url(#logoGrad)"/>
+        <path d="M18 3C9.5 3 4 11 4 20c5 0 9-1 12-4-1 5 1 10 5 12 5-5 6-16-3-25z" stroke="rgba(255,255,255,0.3)" stroke-width="0.5" fill="none"/>
+        <defs>
+          <linearGradient id="logoGrad" x1="4" y1="3" x2="21" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#4ade80"/>
+            <stop offset="100%" stop-color="#16a34a"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">FOLIO</span>
+      <span class="brand-tagline">Plant Disease AI · v2.0</span>
+    </div>
+  </div>
+
+  <nav class="topbar-nav">
+    <button class="nav-tab active" data-tab="scanner" onclick="switchTab('scanner')">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M3 7a2 2 0 0 1 2-2h1.5l.8-1.2A1.5 1.5 0 0 1 8.5 3h3a1.5 1.5 0 0 1 1.2.8L13.5 5H15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="11" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      สแกน
+    </button>
+    <button class="nav-tab" data-tab="history" onclick="switchTab('history')">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 3v7l4 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/></svg>
+      ประวัติ
+    </button>
+    <button class="nav-tab" data-tab="guide" onclick="switchTab('guide')">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 17s-7-4-7-9a7 7 0 0 1 14 0c0 5-7 9-7 9z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/></svg>
+      คู่มือโรค
+    </button>
+  </nav>
+
+  <div class="status-cluster">
+    <div class="status-badge" id="modelStatus">
+      <span class="badge-dot"></span>
+      <span class="badge-text">AI พร้อม · 15 โรค</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== MAIN TABS ===== -->
+<main class="main-content">
+
+  <!-- TAB: SCANNER -->
+  <div class="tab-panel active" id="tab-scanner">
+    <div class="scanner-layout">
+
+      <!-- LEFT: UPLOAD / CAMERA -->
+      <div class="panel panel-left">
+        <div class="panel-header">
+          <span class="panel-step">01</span>
+          <div>
+            <h2 class="panel-title">อัปโหลดตัวอย่าง</h2>
+            <p class="panel-sub">ถ่ายภาพใบพืช หรืออัปโหลดจากแกลเลอรี</p>
+          </div>
+        </div>
+
+        <!-- DROP ZONE -->
+        <div class="drop-zone" id="dropZone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+          <video id="cameraFeed" autoplay playsinline muted hidden></video>
+          <img id="previewImg" hidden alt="ภาพใบพืชที่เลือก" />
+          <canvas id="captureCanvas" hidden></canvas>
+
+          <div class="drop-idle" id="dropIdle" onclick="document.getElementById('fileInput').click()" role="button" tabindex="0">
+            <div class="drop-icon-wrap">
+              <svg viewBox="0 0 64 64" fill="none" class="drop-icon">
+                <path d="M32 8C18 8 8 20 8 34c8 0 14-2 18-7-1 8 2 15 8 18 8-7 9-26-2-37z" stroke="url(#dropGrad)" stroke-width="1.5" fill="none"/>
+                <defs>
+                  <linearGradient id="dropGrad" x1="8" y1="8" x2="40" y2="52" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#4ade80"/>
+                    <stop offset="1" stop-color="#3b82f6"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <p class="drop-title">ลากรูปมาวางที่นี่</p>
+            <p class="drop-sub">หรือกดปุ่มด้านล่างเพื่อเลือกไฟล์<br/>รองรับ JPG, PNG, WEBP</p>
+            <div class="drop-tips">
+              <span class="tip-tag">✓ ใบเต็มใบ</span>
+              <span class="tip-tag">✓ แสงสว่าง</span>
+              <span class="tip-tag">✓ ไม่เบลอ</span>
+            </div>
+          </div>
+
+          <!-- Corner markers -->
+          <div class="vf-corner tl"></div>
+          <div class="vf-corner tr"></div>
+          <div class="vf-corner bl"></div>
+          <div class="vf-corner br"></div>
+
+          <!-- Scan animation line -->
+          <div class="scan-beam" id="scanBeam" hidden></div>
+
+          <!-- Image tag label -->
+          <div class="img-label" id="imgLabel" hidden></div>
+
+          <!-- Confidence overlay (shown after first analysis) -->
+          <div class="result-overlay" id="resultOverlay" hidden>
+            <span class="overlay-label" id="overlayLabel"></span>
+            <span class="overlay-conf" id="overlayConf"></span>
+          </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls-row">
+          <button class="ctrl-btn" id="toggleCameraBtn" onclick="toggleCamera()" title="เปิด/ปิดกล้อง" aria-label="เปิดหรือปิดกล้อง">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M3 7a2 2 0 0 1 2-2h1.5l.8-1.2A1.5 1.5 0 0 1 8.5 3h3a1.5 1.5 0 0 1 1.2.8L13.5 5H15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="11" r="2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span id="camBtnText">กล้อง</span>
+          </button>
+
+          <button class="ctrl-btn shutter-btn" id="shutterBtn" hidden onclick="capturePhoto()" aria-label="ถ่ายภาพ">
+            <div class="shutter-inner"></div>
+          </button>
+
+          <label class="ctrl-btn upload-btn" for="fileInput">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M10 13V4M10 4 6.5 7.5M10 4l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 13v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            อัปโหลด
+          </label>
+          <input type="file" id="fileInput" accept="image/*" capture="environment" hidden onchange="handleFileInput(event)" />
+
+          <button class="ctrl-btn danger-btn" id="clearBtn" onclick="clearImage()" hidden title="ล้างภาพ" aria-label="ล้างภาพ">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <!-- ANALYZE BUTTON -->
+        <button class="analyze-btn" id="predictBtn" disabled onclick="runAnalysis()">
+          <div class="analyze-btn-inner">
+            <svg viewBox="0 0 24 24" fill="none" class="analyze-icon">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>วิเคราะห์ด้วย AI</span>
+          </div>
+          <div class="analyze-btn-glow"></div>
+        </button>
+
+        <!-- Quick stats strip -->
+        <div class="stats-strip">
+          <div class="stat-item">
+            <span class="stat-val" id="scanCount">0</span>
+            <span class="stat-key">การสแกน</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-val" id="accuracyDisplay">—</span>
+            <span class="stat-key">ความมั่นใจล่าสุด</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-val" id="timeDisplay">—</span>
+            <span class="stat-key">เวลาวิเคราะห์</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: REPORT -->
+      <div class="panel panel-right">
+        <div class="panel-header">
+          <span class="panel-step">02</span>
+          <div>
+            <h2 class="panel-title">ผลการวินิจฉัย</h2>
+            <p class="panel-sub">ผลลัพธ์จาก AI พร้อมคำแนะนำการรักษา</p>
+          </div>
+        </div>
+
+        <!-- All 4 states below render in the exact same spot — this
+             wrapper is a CSS grid with one cell, and each state is
+             placed in that same cell. Switching state never moves or
+             resizes the panel; it just swaps which layer is visible. -->
+        <div class="report-stage">
+
+        <!-- Empty state -->
+        <div class="report-empty" id="reportEmpty">
+          <div class="empty-illustration">
+            <svg viewBox="0 0 120 120" fill="none">
+              <circle cx="60" cy="60" r="40" stroke="rgba(74,222,128,0.15)" stroke-width="1"/>
+              <circle cx="60" cy="60" r="28" stroke="rgba(74,222,128,0.12)" stroke-width="1"/>
+              <circle cx="60" cy="60" r="16" stroke="rgba(74,222,128,0.1)" stroke-width="1"/>
+              <path d="M60 28C42 28 28 42 28 60c10 0 16-3 20-9 0 10 3 16 12 16 10-10 10-28 0-39z" stroke="rgba(74,222,128,0.4)" stroke-width="1.5" fill="none"/>
+            </svg>
+          </div>
+          <p class="empty-title">รอผลวินิจฉัย</p>
+          <p class="empty-sub">อัปโหลดหรือถ่ายภาพใบพืชทางซ้าย<br/>แล้วกด "วิเคราะห์ด้วย AI"</p>
+        </div>
+
+        <!-- Loading state -->
+        <div class="loading-panel" id="loading" hidden>
+          <div class="loading-ring">
+            <svg viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" stroke="rgba(74,222,128,0.15)" stroke-width="3" fill="none"/>
+              <circle cx="40" cy="40" r="32" stroke="url(#ringGrad)" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="60 140" class="ring-spin"/>
+              <defs>
+                <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop stop-color="#4ade80"/>
+                  <stop offset="1" stop-color="#3b82f6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="loading-leaf">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 2C6 2 3 7 3 13c4 0 7-1.5 9-5 0 5 1.5 8 5 8 4-5 4-12-5-14z" fill="rgba(74,222,128,0.6)"/></svg>
+            </div>
+          </div>
+          <p class="loading-msg" id="loadingMsg">กำลังวิเคราะห์ภาพ…</p>
+          <div class="loading-progress">
+            <div class="lp-fill" id="lpFill"></div>
+          </div>
+        </div>
+
+        <!-- Error state -->
+        <div class="error-panel" id="errorBox" hidden>
+          <svg viewBox="0 0 24 24" fill="none" class="error-icon"><path d="M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <p id="errorMsg">เกิดข้อผิดพลาด</p>
+          <button class="retry-btn" onclick="clearError()">ลองอีกครั้ง</button>
+        </div>
+
+        <!-- Result -->
+        <div class="result-panel" id="resultBox" hidden>
+
+          <!-- Disease status badge -->
+          <div class="disease-status" id="diseaseStatus">
+            <span class="ds-icon" id="dsIcon">⚠</span>
+            <span class="ds-text" id="dsText">ตรวจพบโรค</span>
+          </div>
+
+          <!-- Top result card -->
+          <div class="top-result-card">
+            <div class="trc-header">
+              <div class="trc-meta">
+                <span class="trc-eyebrow">โรค / ภาวะที่วินิจฉัยได้</span>
+                <h3 class="trc-name" id="topName">—</h3>
+                <code class="trc-class" id="topClass">—</code>
+              </div>
+              <div class="trc-conf">
+                <svg viewBox="0 0 56 56" fill="none" class="conf-ring-svg">
+                  <circle cx="28" cy="28" r="22" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+                  <circle cx="28" cy="28" r="22" stroke="url(#confGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2" class="conf-arc" id="confArc"/>
+                  <defs>
+                    <linearGradient id="confGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop stop-color="#4ade80"/>
+                      <stop offset="1" stop-color="#06b6d4"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="conf-center">
+                  <span class="conf-num" id="confNum">0</span>
+                  <span class="conf-pct">%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Severity indicator -->
+            <div class="severity-bar" id="severityBar">
+              <span class="sev-label">ความรุนแรง</span>
+              <div class="sev-track">
+                <div class="sev-fill" id="sevFill"></div>
+              </div>
+              <span class="sev-text" id="sevText">ปานกลาง</span>
+            </div>
+          </div>
+
+          <!-- Low confidence warning -->
+          <div class="confidence-warning" id="confWarning" hidden>
+            <svg viewBox="0 0 20 20" fill="none"><path d="M10 7v4M10 13.5h.01M8.6 3.3 1.9 15a1.8 1.8 0 0 0 1.55 2.7h13.1A1.8 1.8 0 0 0 18.1 15L11.4 3.3a1.8 1.8 0 0 0-3.1 0Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span>ความมั่นใจของ AI ค่อนข้างต่ำ ผลลัพธ์นี้อาจไม่แม่นยำ — ลองถ่ายภาพใหม่ในที่แสงสว่าง ให้เห็นใบเต็มใบและโฟกัสชัด</span>
+          </div>
+
+          <!-- Tabs inside result -->
+          <div class="result-tabs">
+            <button class="rtab active" onclick="switchResultTab('info', this)">ข้อมูล</button>
+            <button class="rtab" onclick="switchResultTab('treatment', this)">การรักษา</button>
+            <button class="rtab" onclick="switchResultTab('other', this)">ความเป็นไปได้อื่น</button>
+          </div>
+
+          <!-- Tab: Info -->
+          <div class="rtab-content active" id="rtab-info">
+            <div class="info-grid">
+              <div class="info-block">
+                <span class="ib-label">คำอธิบาย</span>
+                <p class="ib-text" id="topDescription">—</p>
+              </div>
+              <div class="info-block">
+                <span class="ib-label">สาเหตุ</span>
+                <p class="ib-text" id="topCause">—</p>
+              </div>
+              <div class="info-block">
+                <span class="ib-label">พืชที่พบบ่อย</span>
+                <p class="ib-text" id="topCrop">—</p>
+              </div>
+              <div class="info-block">
+                <span class="ib-label">ระยะการแพร่กระจาย</span>
+                <p class="ib-text" id="topSpread">—</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab: Treatment -->
+          <div class="rtab-content" id="rtab-treatment" hidden>
+            <ol class="treatment-steps" id="treatmentList"></ol>
+          </div>
+
+          <!-- Tab: Other predictions -->
+          <div class="rtab-content" id="rtab-other" hidden>
+            <div class="candidates" id="candidateList"></div>
+          </div>
+
+          <!-- Action row -->
+          <div class="result-actions">
+            <button class="action-btn primary" onclick="rescan()">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M4 4v5h5M16 16v-5h-5M4.07 9A8 8 0 1 1 5.9 14.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              สแกนใหม่
+            </button>
+            <button class="action-btn secondary" onclick="downloadReport()">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M5 3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-4-4H5z" stroke="currentColor" stroke-width="1.4"/><path d="M13 3v4h4M8 13h4M8 10h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              ดาวน์โหลดผล
+            </button>
+            <button class="action-btn secondary" onclick="shareResult()">
+              <svg viewBox="0 0 20 20" fill="none"><circle cx="15" cy="4" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="10" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="15" cy="16" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M7 9l6-4M7 11l6 4" stroke="currentColor" stroke-width="1.4"/></svg>
+              แชร์
+            </button>
+          </div>
+        </div>
+
+        </div><!-- /.report-stage -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: HISTORY -->
+  <div class="tab-panel" id="tab-history" hidden>
+    <div class="history-layout">
+      <div class="history-header">
+        <h2 class="section-title">ประวัติการสแกน</h2>
+        <div class="history-controls">
+          <input type="text" class="search-input" placeholder="ค้นหาโรค..." id="historySearch" oninput="filterHistory()">
+          <button class="ctrl-btn" onclick="clearHistory()" id="clearHistBtn" hidden>ล้างประวัติ</button>
+        </div>
+      </div>
+      <div class="history-grid" id="historyGrid">
+        <div class="history-empty">
+          <p>ยังไม่มีประวัติการสแกน<br/>เริ่มสแกนใบพืชแรกของคุณ!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: DISEASE GUIDE -->
+  <div class="tab-panel" id="tab-guide" hidden>
+    <div class="guide-layout">
+      <div class="guide-header">
+        <h2 class="section-title">คู่มือโรคพืช 15 ชนิด</h2>
+        <div class="guide-filters">
+          <button class="filter-chip active" onclick="filterGuide('all', this)">ทั้งหมด</button>
+          <button class="filter-chip" onclick="filterGuide('pepper', this)">พริก</button>
+          <button class="filter-chip" onclick="filterGuide('potato', this)">มันฝรั่ง</button>
+          <button class="filter-chip" onclick="filterGuide('tomato', this)">มะเขือเทศ</button>
+          <button class="filter-chip" onclick="filterGuide('healthy', this)">สุขภาพดี</button>
+        </div>
+      </div>
+      <div class="disease-grid" id="diseaseGrid"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ===== MOBILE BOTTOM NAV (visible only on small screens) ===== -->
+<nav class="mobile-nav" aria-label="เมนูหลัก">
+  <button class="mnav-tab active" data-tab="scanner" onclick="switchTab('scanner')">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M3 7a2 2 0 0 1 2-2h1.5l.8-1.2A1.5 1.5 0 0 1 8.5 3h3a1.5 1.5 0 0 1 1.2.8L13.5 5H15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="11" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>สแกน</span>
+  </button>
+  <button class="mnav-tab" data-tab="history" onclick="switchTab('history')">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M10 3v7l4 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>ประวัติ</span>
+  </button>
+  <button class="mnav-tab" data-tab="guide" onclick="switchTab('guide')">
+    <svg viewBox="0 0 20 20" fill="none"><path d="M10 17s-7-4-7-9a7 7 0 0 1 14 0c0 5-7 9-7 9z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="8" r="2" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>คู่มือโรค</span>
+  </button>
+</nav>
+
+<!-- ===== TOAST NOTIFICATION ===== -->
+<div class="toast" id="toast" hidden>
+  <svg viewBox="0 0 20 20" fill="none" class="toast-icon"><path d="M9 12l2 2 4-4M7 3H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <span id="toastMsg">บันทึกแล้ว</span>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
